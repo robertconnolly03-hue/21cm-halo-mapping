@@ -3,21 +3,6 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 
-import tools21cm as t2c
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-
-import random
-import numpy as np
-import torch
-
-
-
-
-
-print('running')
-
 
 class DoubleConv(nn.Module):
     def __init__(self, in_ch, out_ch):

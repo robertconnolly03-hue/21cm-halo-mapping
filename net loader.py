@@ -11,7 +11,7 @@ import net_3 as net
 Z = 8.636
 bandwidth_21cm = 3
 bandwidth_target = 5
-log_mass_cutoff = 10
+log_mass_cutoff = 0  # Match the example in train.py
 # ------------------
 
 

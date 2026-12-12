@@ -1,63 +1,51 @@
-# 21cm Halo Reconstruction with U-Net
+# Mapping dark matter haloes from the 21 cm signal
 
-This project uses a U-Net convolutional neural network implemented in PyTorch to reconstruct dark matter halo distributions from simulated 21 cm brightness temperature maps generated during the Epoch of Reionization.
+**Can a map of hydrogen tell us where early galaxies formed?** For my final-year physics project at the University of Sussex, I trained a U-Net to estimate the distribution of dark matter haloes from a simulated radio signal. Haloes trace the regions where galaxies can form.
 
-The code is designed to work with simulation outputs from **CUBEP3M**, **C2-Ray**, and **tools21cm**.
+![Simulated hydrogen signal, network prediction and target halo count at redshift 6.757, with a billion solar mass threshold](docs/maps-low.jpg)
 
-## Requirements
+Read the panels from left to right. The network sees the hydrogen map, produces the middle prediction and is evaluated against the halo catalogue on the right. It picks up the large-scale pattern but smooths away much of the fine detail. The panels use different colour scales.
 
-- Windows
-- Python 3.x
+## A question about mass
 
-Required packages:
+A group of small haloes can leave a signal that is hard to distinguish from the effect of a single massive one. I changed the minimum mass included in the target maps to see how well the network could locate just the heaviest haloes.
 
-- tkinter
-- numpy
-- pandas
-- matplotlib
-- scipy
-- torch
-- tools21cm
+At the same redshift, raising the threshold from a billion to a hundred billion solar masses leaves a much sparser target.
 
-## Project Files
+![At the higher mass threshold, the halo count map is sparse and the prediction is less informative](docs/maps-high.jpg)
 
-### `train.py`
+**The correlation fell at every one of the six snapshots.** The graph shows spatial correlation between predicted and simulated maps. The horizontal axis is logarithmic. Each step to the right raises the mass threshold by a factor of ten.
 
-Trains the U-Net model using the parameters specified at the top of the script.
+![Correlation declines across all six redshifts as the minimum halo mass increases](docs/correlation.jpg)
 
-For every parameter combination, the network is trained and the resulting model is automatically saved.
+## How I checked the result
 
-### `net_loader.py`
+My first results looked unusually good. The six snapshots followed the same simulated universe over time, so the same structures could appear in both training and test data. I trained on XY and XZ slices, including rotations, and reserved the YZ orientation for validation.
 
-Loads a trained model and displays predictions for the selected model configuration.
+That measures performance from another direction within one simulation. A separate simulation would be needed to assess generalisation to a new volume. The maps here are simulated and the parameter sweep used relatively short training runs.
 
-### `data_reader.py`
+My supervisor, Prof. Ilian Iliev, proposed the research question. I wrote the Python pipeline, trained the models and analysed the results. The project received a **90% supervision mark**. In his feedback, Prof. Iliev wrote that the results “might be included in future publication”.
 
-Loads and processes the simulation data.
+## Try the model without the simulation data
 
-Before running, update the file paths to:
+From the repository root in a Python virtual environment, run
 
-- Halo catalogue (`Zhalo.data`)
-- Ionisation fraction (`xfrac3dZ.bin`)
-- Density field (`Zn_all.dat`)
-
-## Directory Structure
-
-Keep all source files in the same directory.
-
-```
-project/
-│
-├── train.py
-├── net.py
-├── net_loader.py
-├── data_reader.py
-├── plotting.py
-└── README.md
+```bash
+python -m pip install numpy scipy torch
+python check_model.py
 ```
 
-Trained network models are saved in the same directory as `train.py` unless another output path is specified.
+This [small CPU check](check_model.py) builds a synthetic cube, verifies which slices are held out, runs a reduced U-Net and checks the loss and gradients before an optimiser step. It tests the code path only. The figures above come from the original research runs.
 
-## Notes
+## Run the original pipeline
 
-This repository contains the training and analysis code only. Simulation data generated using CUBEP3M and C2-Ray is not included and must be obtained separately.
+The CUBEP³M halo and density outputs, C²-Ray ionisation files and trained weights are external to this repository. Use compatible data with the same grid conventions as [the reader](data_reader.py). Check the mass conversion, catalogue layout and grid size before substituting another simulation.
+
+1. Install the additional packages with `python -m pip install tools21cm pandas matplotlib`. The desktop viewer needs Tk.
+2. For the default redshift, supply `data/signal/8.636n_all.dat`, `data/signal/xfrac3d_8.636.bin` and `data/haloes/8.636halo.dat`. The environment variables `SIGNAL_DIR` and `HALO_DIR` override those two folders.
+3. Choose redshifts, mass cutoffs, bandwidths and epochs in [train.py](train.py). Run `python train.py`. Each parameter combination writes a local weights file. Repeating a combination overwrites the previous file.
+4. Match the parameters in [the viewer](net%20loader.py) to your checkpoint and run `python "net loader.py"`. Use the arrow keys to move between slices.
+
+[Data preparation](data_processor.py) · [U-Net and correlation loss](net_3.py) · [Slice viewer](cube_displayer.py)
+
+*Figures from my BSc report, Reconstructing High-Redshift Halo Structure from Simulated 21cm Observations Using Convolutional Neural Networks, figures 5, 7 and 18.*
